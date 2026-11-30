@@ -17,6 +17,8 @@
 
 [0008](0008-use-published-electron-44.11.6.patch) (`30c8c974a`) переключает Cline `0.0.51-legacy.3` на опубликованный Electron Legacy `44.11.6`. Примените патчи 0001–0008 по порядку. Для обновлений Cline повторно используйте скачанный архив с проверенной SHA‑256. Установщик с опубликованным рантаймом использует проверку SSE3.
 
+[0009](0009-show-free-models-in-byok.patch) (`ddc77c5a9`) добавляет в Cline `0.0.51-legacy.4` блок «Бесплатные модели» в начале BYOK, показывает названия трёх моделей и добавляет проверку каталога BYOK в тест запуска. Применяется после 0008.
+
 Три файла с именами зависимостей (`@opentui-ui/dialog`, `@shadcn/react`, `ollama-ai-provider-v2`) уже входят в официальный тег и используются Bun. [Патч для официального NSIS](upstream-windows-installer-requirements.patch) предназначен для ветки `main` официального Cline. В Legacy используется собственный установщик из 0001 и 0006. [Сравнение ветки официального патча](https://github.com/cline/cline/compare/main...aktalascloud:fix/windows-desktop-installer-requirements)
 
 ## Экспериментальные патчи Electron для Penryn

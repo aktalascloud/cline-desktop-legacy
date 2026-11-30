@@ -1,0 +1,221 @@
+From ddc77c5a9ff7fd9e675bade3c032e664c441f665 Mon Sep 17 00:00:00 2001
+From: aktalascloud <294130337+aktalascloud@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 10:27:50 +0600
+Subject: [PATCH] Show the three FreeLLM models at the top of BYOK
+
+---
+ apps/examples/desktop-app/legacy/README.md    |  6 +--
+ apps/examples/desktop-app/legacy/main.cjs     |  7 +++-
+ apps/examples/desktop-app/legacy/package.json |  2 +-
+ .../settings/provider-list-view.test.tsx      | 38 +++++++++++++++++
+ .../views/settings/provider-list-view.tsx     | 41 +++++++++++++++----
+ .../desktop-app/webview/lib/locales/ru.json   |  1 +
+ 6 files changed, 83 insertions(+), 12 deletions(-)
+
+diff --git a/apps/examples/desktop-app/legacy/README.md b/apps/examples/desktop-app/legacy/README.md
+index 9297eea06..8f1f6358c 100644
+--- a/apps/examples/desktop-app/legacy/README.md
++++ b/apps/examples/desktop-app/legacy/README.md
+@@ -1,4 +1,4 @@
+-# Cline Desktop Legacy RU 0.0.51-legacy.3
++# Cline Desktop Legacy RU 0.0.51-legacy.4
+ 
+ Неофициальная сборка Cline Desktop для 64-битных Windows 7 SP1, 8 и 8.1. Целевой процессор — Intel Core 2 Duo P9700 (Penryn, 2 ядра, SSE4.1). Интерфейс и SDK взяты из тега `desktop-v0.0.51`.
+ 
+@@ -10,7 +10,7 @@ NSIS устанавливает приложение для текущего п
+ 
+ Русский интерфейс включён по умолчанию. В настройках можно переключиться на English. Автокомпакт включён по умолчанию, порог составляет 90 000 токенов, лимит ввода — 120 000, сохраняется до 40 последних сообщений с учётом бюджета модели. Полная история остаётся на диске.
+ 
+-В списке провайдеров доступен FreeLLM через Kilo Gateway. Для него ключ не нужен. Каталог включает ERNIE 5.5 Flash Preview, Beam 1.0 и Nemotron 3.5 Super VL с баллами 31, 18 и 14 по Artificial Analysis Intelligence Index среди бесплатных моделей шлюза с подтверждённой оценкой и поддержкой инструментов. Потоковые вызовы инструментов у всех трёх проверены 28 ноября 2026 года. У шлюза общий лимит 200 запросов в час на IP. Запросы уходят в облако и могут журналироваться. Бесплатный endpoint NVIDIA предназначен для пробного использования, без личных или конфиденциальных данных. [Методика и оценки](https://artificialanalysis.ai/models/releases) · [Условия доступа Kilo](https://kilo.ai/docs/gateway/models-and-providers)
++В начале раздела BYOK блок «Бесплатные модели» показывает три модели FreeLLM через Kilo Gateway. Для него ключ не нужен. Каталог включает ERNIE 5.5 Flash Preview, Beam 1.0 и Nemotron 3.5 Super VL с баллами 31, 18 и 14 по Artificial Analysis Intelligence Index среди бесплатных моделей шлюза с подтверждённой оценкой и поддержкой инструментов. Потоковые вызовы инструментов у всех трёх проверены 28 ноября 2026 года. У шлюза общий лимит 200 запросов в час на IP. Запросы уходят в облако и могут журналироваться. Бесплатный endpoint NVIDIA предназначен для пробного использования, без личных или конфиденциальных данных. [Методика и оценки](https://artificialanalysis.ai/models/releases) · [Условия доступа Kilo](https://kilo.ai/docs/gateway/models-and-providers)
+ 
+ Перенесены патчи [02–04 из ветки AVX1](https://github.com/aktalascloud/cline-desktop-legacy/tree/292f1627d48d97f078dfd9f9de551dc9c1c387a0/patches/local). Legacy использует свой установщик и собственный рантайм для Penryn.
+ 
+@@ -36,7 +36,7 @@ bun -F @cline/code build:web
+ bun apps/examples/desktop-app/legacy/package.mts C:\Build\ElectronLegacy C:\Build\NSIS\makensis.exe ..\dist
+ ```
+ 
+-Результат — `Cline_0.0.51-legacy.3_x64-setup.exe`. После упаковки для повторной сборки заново выполните `build:web`, чтобы восстановить карты исходников для списка лицензий.
++Результат — `Cline_0.0.51-legacy.4_x64-setup.exe`. После упаковки для повторной сборки заново выполните `build:web`, чтобы восстановить карты исходников для списка лицензий.
+ 
+ Для нативного Electron с профилем Penryn соберите x86-проверку SSE4.1 из `penryn-cpu-check.c`. Из x86 Native Tools Prompt выполните в этой папке:
+ 
+diff --git a/apps/examples/desktop-app/legacy/main.cjs b/apps/examples/desktop-app/legacy/main.cjs
+index 26be9be05..e1b64e069 100644
+--- a/apps/examples/desktop-app/legacy/main.cjs
++++ b/apps/examples/desktop-app/legacy/main.cjs
+@@ -247,6 +247,7 @@ async function runSmokeTest() {
+ 					request("version", "get_process_context");
+ 					request("compaction", "get_compaction_settings");
+ 					request("models", "list_provider_models", { provider: "freellm" });
++					request("byokCatalog", "list_provider_catalog");
+ 				}
+ 			}
+ 			if (message.type !== "response") return;
+@@ -257,9 +258,12 @@ async function runSmokeTest() {
+ 				return;
+ 			}
+ 			replies.set(message.id, message.result);
+-			if (replies.size === 4) {
++			if (replies.size === 5) {
+ 				clearTimeout(timer);
+ 				socket.close();
++				const freeProvider = replies.get("byokCatalog")?.providers?.find(
++					(provider) => provider.id === "freellm",
++				);
+ 				resolve({
+ 					title: document.title,
+ 					language: document.documentElement.lang,
+@@ -270,6 +274,7 @@ async function runSmokeTest() {
+ 					compaction: replies.get("compaction"),
+ 					codexSignedOut: replies.get("codexUsage") === null,
+ 					models: replies.get("models")?.models?.map(model => model.id),
++					byokFreeModels: freeProvider?.modelList?.map((model) => model.id) ?? [],
+ 				});
+ 			}
+ 		};
+diff --git a/apps/examples/desktop-app/legacy/package.json b/apps/examples/desktop-app/legacy/package.json
+index 5809d9ebf..08b6911a2 100644
+--- a/apps/examples/desktop-app/legacy/package.json
++++ b/apps/examples/desktop-app/legacy/package.json
+@@ -1,6 +1,6 @@
+ {
+ 	"name": "cline-desktop-legacy",
+-	"version": "0.0.51-legacy.3",
++	"version": "0.0.51-legacy.4",
+ 	"private": true,
+ 	"main": "main.cjs"
+ }
+diff --git a/apps/examples/desktop-app/webview/components/views/settings/provider-list-view.test.tsx b/apps/examples/desktop-app/webview/components/views/settings/provider-list-view.test.tsx
+index 097f9b761..2a35fb5e8 100644
+--- a/apps/examples/desktop-app/webview/components/views/settings/provider-list-view.test.tsx
++++ b/apps/examples/desktop-app/webview/components/views/settings/provider-list-view.test.tsx
+@@ -192,6 +192,44 @@ describe("ProviderListContent", () => {
+ 		vi.restoreAllMocks();
+ 	});
+ 
++	it("shows the free provider and its models at the top of BYOK", async () => {
++		const onConfigure = vi.fn();
++		await act(async () => {
++			root.render(
++				<ProviderListContent
++					onAddProvider={vi.fn()}
++					onConfigure={onConfigure}
++					providers={[
++						...catalogProviders,
++						{
++							...provider,
++							id: "freellm",
++							name: "FreeLLM",
++							models: 3,
++							modelList: [
++								{ id: "ernie", name: "ERNIE 5.5 Flash Preview" },
++								{ id: "beam", name: "Beam 1.0" },
++								{ id: "nemotron", name: "Nemotron 3.5 Super VL" },
++							],
++						},
++					]}
++				/>,
++			);
++		});
++
++		expect(container.querySelector("h2")?.textContent).toBe("Free models");
++		const rows = Array.from(container.querySelectorAll("button")).filter(
++			(button) => button.textContent?.includes("FreeLLM"),
++		);
++		expect(rows).toHaveLength(1);
++		expect(rows[0]?.textContent).toContain(
++			"ERNIE 5.5 Flash Preview · Beam 1.0 · Nemotron 3.5 Super VL",
++		);
++		expect(rows[0]?.textContent).toContain("No API key required");
++		await act(async () => rows[0]?.click());
++		expect(onConfigure).toHaveBeenCalledWith("freellm");
++	});
++
+ 	it("groups providers into Configured, Popular, and All providers", async () => {
+ 		const onConfigure = vi.fn();
+ 		await act(async () => {
+diff --git a/apps/examples/desktop-app/webview/components/views/settings/provider-list-view.tsx b/apps/examples/desktop-app/webview/components/views/settings/provider-list-view.tsx
+index bd4cabbd8..8604be23f 100644
+--- a/apps/examples/desktop-app/webview/components/views/settings/provider-list-view.tsx
++++ b/apps/examples/desktop-app/webview/components/views/settings/provider-list-view.tsx
+@@ -213,10 +213,21 @@ function ProviderRow({
+ 			onClick={() => onConfigure(provider.id)}
+ 			type="button"
+ 		>
+-			<p className="min-w-0 flex-1 truncate text-base font-semibold text-foreground">
+-				{provider.name}
+-			</p>
+-			{connected ? (
++			<div className="min-w-0 flex-1">
++				<p className="truncate text-base font-semibold text-foreground">
++					{provider.name}
++				</p>
++				{provider.id === "freellm" && provider.modelList?.length ? (
++					<p className="text-sm text-muted-foreground">
++						{provider.modelList.map((model) => model.name).join(" · ")}
++					</p>
++				) : null}
++			</div>
++			{provider.id === "freellm" ? (
++				<span className="shrink-0 text-xs text-muted-foreground">
++					{t("No API key required")}
++				</span>
++			) : connected ? (
+ 				<span className="shrink-0 text-xs font-medium text-muted-foreground">
+ 					{t("Configured")}
+ 				</span>
+@@ -308,12 +319,18 @@ export function ProviderListContent({
+ 		? providers.filter(
+ 				(provider) =>
+ 					provider.name.toLowerCase().includes(providerSearchQuery) ||
+-					provider.id.toLowerCase().includes(providerSearchQuery),
++					provider.id.toLowerCase().includes(providerSearchQuery) ||
++					(provider.id === "freellm" &&
++						provider.modelList?.some((model) =>
++							model.name.toLowerCase().includes(providerSearchQuery),
++						)),
+ 			)
+ 		: providers;
+ 
+-	const connectedProviders = filteredProviders.filter(isProviderConnected);
+-	const availableProviders = filteredProviders.filter(
++	const freeProviders = filteredProviders.filter(({ id }) => id === "freellm");
++	const otherCatalogProviders = filteredProviders.filter(({ id }) => id !== "freellm");
++	const connectedProviders = otherCatalogProviders.filter(isProviderConnected);
++	const availableProviders = otherCatalogProviders.filter(
+ 		(provider) => !isProviderConnected(provider),
+ 	);
+ 	// The catalog arrives sorted by popular rank, then name; "popular" entries
+@@ -424,6 +441,16 @@ export function ProviderListContent({
+ 					</div>
+ 				) : null}
+ 
++				{freeProviders.length > 0 ? (
++					<ProviderSection
++						title={t("Free models")}
++						expanded={!collapsedSections.has("Free models")}
++						onToggle={() => toggleSection("Free models")}
++					>
++						{renderRows(freeProviders)}
++					</ProviderSection>
++				) : null}
++
+ 				{connectedProviders.length > 0 ? (
+ 					<ProviderSection
+ 						title={t(
+diff --git a/apps/examples/desktop-app/webview/lib/locales/ru.json b/apps/examples/desktop-app/webview/lib/locales/ru.json
+index 4ff9f246c..f4bdbe61d 100644
+--- a/apps/examples/desktop-app/webview/lib/locales/ru.json
++++ b/apps/examples/desktop-app/webview/lib/locales/ru.json
+@@ -446,6 +446,7 @@
+ 	"Start building": "Начать работу",
+ 	"Choose sessions to import": "Выберите сеансы для импорта",
+ 	"Free models": "Бесплатные модели",
++	"No API key required": "Ключ API не нужен",
+ 	"Try with limited usage at no cost.": "Попробуйте бесплатно в пределах доступного лимита.",
+ 	"ClinePass": "ClinePass",
+ 	"Generous usage across the best open weights models like DeepSeek, Kimi, and GLM.": "Расширенные лимиты для моделей с открытыми весами: DeepSeek, Kimi, GLM и других.",
+-- 
+2.54.0.windows.1
+
