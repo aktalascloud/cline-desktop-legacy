@@ -213,10 +213,21 @@ function ProviderRow({
 			onClick={() => onConfigure(provider.id)}
 			type="button"
 		>
-			<p className="min-w-0 flex-1 truncate text-base font-semibold text-foreground">
-				{provider.name}
-			</p>
-			{connected ? (
+			<div className="min-w-0 flex-1">
+				<p className="truncate text-base font-semibold text-foreground">
+					{provider.name}
+				</p>
+				{provider.id === "freellm" && provider.modelList?.length ? (
+					<p className="text-sm text-muted-foreground">
+						{provider.modelList.map((model) => model.name).join(" · ")}
+					</p>
+				) : null}
+			</div>
+			{provider.id === "freellm" ? (
+				<span className="shrink-0 text-xs text-muted-foreground">
+					{t("No API key required")}
+				</span>
+			) : connected ? (
 				<span className="shrink-0 text-xs font-medium text-muted-foreground">
 					{t("Configured")}
 				</span>
@@ -308,12 +319,18 @@ export function ProviderListContent({
 		? providers.filter(
 				(provider) =>
 					provider.name.toLowerCase().includes(providerSearchQuery) ||
-					provider.id.toLowerCase().includes(providerSearchQuery),
+					provider.id.toLowerCase().includes(providerSearchQuery) ||
+					(provider.id === "freellm" &&
+						provider.modelList?.some((model) =>
+							model.name.toLowerCase().includes(providerSearchQuery),
+						)),
 			)
 		: providers;
 
-	const connectedProviders = filteredProviders.filter(isProviderConnected);
-	const availableProviders = filteredProviders.filter(
+	const freeProviders = filteredProviders.filter(({ id }) => id === "freellm");
+	const otherCatalogProviders = filteredProviders.filter(({ id }) => id !== "freellm");
+	const connectedProviders = otherCatalogProviders.filter(isProviderConnected);
+	const availableProviders = otherCatalogProviders.filter(
 		(provider) => !isProviderConnected(provider),
 	);
 	// The catalog arrives sorted by popular rank, then name; "popular" entries
@@ -422,6 +439,16 @@ export function ProviderListContent({
 						{t('No providers match "')}
 						{providerSearch.trim()}".
 					</div>
+				) : null}
+
+				{freeProviders.length > 0 ? (
+					<ProviderSection
+						title={t("Free models")}
+						expanded={!collapsedSections.has("Free models")}
+						onToggle={() => toggleSection("Free models")}
+					>
+						{renderRows(freeProviders)}
+					</ProviderSection>
 				) : null}
 
 				{connectedProviders.length > 0 ? (

@@ -192,6 +192,44 @@ describe("ProviderListContent", () => {
 		vi.restoreAllMocks();
 	});
 
+	it("shows the free provider and its models at the top of BYOK", async () => {
+		const onConfigure = vi.fn();
+		await act(async () => {
+			root.render(
+				<ProviderListContent
+					onAddProvider={vi.fn()}
+					onConfigure={onConfigure}
+					providers={[
+						...catalogProviders,
+						{
+							...provider,
+							id: "freellm",
+							name: "FreeLLM",
+							models: 3,
+							modelList: [
+								{ id: "ernie", name: "ERNIE 5.5 Flash Preview" },
+								{ id: "beam", name: "Beam 1.0" },
+								{ id: "nemotron", name: "Nemotron 3.5 Super VL" },
+							],
+						},
+					]}
+				/>,
+			);
+		});
+
+		expect(container.querySelector("h2")?.textContent).toBe("Free models");
+		const rows = Array.from(container.querySelectorAll("button")).filter(
+			(button) => button.textContent?.includes("FreeLLM"),
+		);
+		expect(rows).toHaveLength(1);
+		expect(rows[0]?.textContent).toContain(
+			"ERNIE 5.5 Flash Preview · Beam 1.0 · Nemotron 3.5 Super VL",
+		);
+		expect(rows[0]?.textContent).toContain("No API key required");
+		await act(async () => rows[0]?.click());
+		expect(onConfigure).toHaveBeenCalledWith("freellm");
+	});
+
 	it("groups providers into Configured, Popular, and All providers", async () => {
 		const onConfigure = vi.fn();
 		await act(async () => {

@@ -247,6 +247,7 @@ async function runSmokeTest() {
 					request("version", "get_process_context");
 					request("compaction", "get_compaction_settings");
 					request("models", "list_provider_models", { provider: "freellm" });
+					request("byokCatalog", "list_provider_catalog");
 				}
 			}
 			if (message.type !== "response") return;
@@ -257,9 +258,12 @@ async function runSmokeTest() {
 				return;
 			}
 			replies.set(message.id, message.result);
-			if (replies.size === 4) {
+			if (replies.size === 5) {
 				clearTimeout(timer);
 				socket.close();
+				const freeProvider = replies.get("byokCatalog")?.providers?.find(
+					(provider) => provider.id === "freellm",
+				);
 				resolve({
 					title: document.title,
 					language: document.documentElement.lang,
@@ -270,6 +274,7 @@ async function runSmokeTest() {
 					compaction: replies.get("compaction"),
 					codexSignedOut: replies.get("codexUsage") === null,
 					models: replies.get("models")?.models?.map(model => model.id),
+					byokFreeModels: freeProvider?.modelList?.map((model) => model.id) ?? [],
 				});
 			}
 		};

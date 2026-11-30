@@ -446,6 +446,7 @@
 	"Start building": "Начать работу",
 	"Choose sessions to import": "Выберите сеансы для импорта",
 	"Free models": "Бесплатные модели",
+	"No API key required": "Ключ API не нужен",
 	"Try with limited usage at no cost.": "Попробуйте бесплатно в пределах доступного лимита.",
 	"ClinePass": "ClinePass",
 	"Generous usage across the best open weights models like DeepSeek, Kimi, and GLM.": "Расширенные лимиты для моделей с открытыми весами: DeepSeek, Kimi, GLM и других.",
